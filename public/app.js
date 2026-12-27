@@ -176,7 +176,7 @@ const col=b=>COLORS[hash(b.title+b.author)%COLORS.length];
 const untagged=b=>!!(C.photos&&session&&mode=='live'&&(!b.genre||!b.subgenre||!(b.moods||[]).length||!(b.themes||[]).length)),bare=b=>!b.cover||!b.author||wrongGenre(b),gaps=b=>bare(b)||untagged(b)&&!tried.has(b.id);
 // Early lookups copied "Literary" from Open Library onto nonfiction, so that one word is worth a second look.
 const wrongGenre=b=>b.genre=='Literary'&&!tried.has(b.id);
-const tried=new Set((()=>{try{return JSON.parse(localStorage.getItem('tbr-tried'))||[]}catch{return[]}})()),markTried=id=>{tried.add(id);try{localStorage.setItem('tbr-tried',JSON.stringify([...tried].slice(-3000)))}catch{}};
+const tried=new Set((()=>{try{return JSON.parse(localStorage.getItem('tbr-tried2'))||[]}catch{return[]}})()),markTried=id=>{tried.add(id);try{localStorage.setItem('tbr-tried2',JSON.stringify([...tried].slice(-3000)))}catch{}};
 const cv=b=>{const[c,t,a]=col(b);return `<span class="cv v${hash(b.title)%5}" style="--c:${c};--t:${t};--a:${a}"><b style="font-size:${Math.min(13.5,Math.round(1200/Math.max(...String(b.title).split(/\s+/).map(w=>w.length)))/10)}cqw">${esc(b.title)}</b><i>${esc(b.author)}</i>${/^\d+$/.test(b.cover||'')?`<img src="/api/cover?id=${b.cover}" alt="" loading="lazy">`:''}</span>`};
 const act=(a,t,c='',x='')=>`<button class="btn ${c}" data-a="${a}" ${x}>${t}</button>`;
 const bk=(b,sub)=>`<button class="bk" data-a="book" data-id="${esc(b.id)}">${cv(b)}<strong>${esc(b.title)}</strong><small>${esc(b.author)}</small><small>${sub??FORMAT[b.format]}</small></button>`;
@@ -341,7 +341,7 @@ $('#dlg').addEventListener('close',()=>{modal=null;if(dirty)paint()});
 const X=(t)=>`<div class="row sp"><h2 id="dlgt">${t}</h2><button class="lk" data-a="shut">Close</button></div>`;
 M.book=({id})=>{const b=S.books[id];if(!b)return X('Book not found');const o=owned(b),p=picks(b),x=`data-id="${id}"`;return`${X(esc(b.title))}<div class="feat mt"><div>${cv(b)}</div><div class="stack"><p><b>${esc(b.author)}</b><br>${[FORMAT[b.format],len(b),[b.genre,b.subgenre].filter(Boolean).join(', '),b.series&&b.series+(b.series_no?' #'+b.series_no:'')].filter(Boolean).map(esc).join('<br>')}</p><p>${[...(b.moods||[]),...(b.themes||[])].map(t=>`<span class="chip">${esc(t)}</span>`).join(' ')}</p><p>${o?`Owned ${o.about?'about ':''}${pl(o.days,'day')}, going by ${o.src} (${o.about?o.date.slice(0,4)+', roughly':dstr(o.date)}).`:'Ownership date unknown.'} ${p.length?`Selected ${pl(p.length,'time')}, rejected ${rejects(b)}.`:'Never selected.'}</p><label>Status<select id="bstatus" ${x}>${opt(STATUS,b.status)}</select></label></div></div>
 <div class="row mt">${b.confirmed?'':act('confirm','Yes, I own this','y',x)}${b.status=='reading'?act('log','Log reading','y',x):b.confirmed&&!queued(b)&&!b.resting?act('redeem','Redeem this book','y',x):''}${queued(b)?act('start','Start reading','y',x):''}${act('rest',b.resting?'Wake it up':'Let it rest','o',x)}${act('edit','Edit details','o',x)}</div>${b.resting?'<p class="mut mts">Resting books are left out of every draw and award. No questions asked.</p>':''}`};
-M.edit=({id})=>{const b=S.books[id]||{format:'physical',status:'unread'},o=S.own[id]||{},I=(k,t,v,x='')=>`<label>${t}<input id="e-${k}" value="${esc(v)}" ${x}></label>`;return`${X(id?'Edit book':'Add a book')}<form data-f="edit" class="mt" novalidate><div class="f2">
+M.edit=x=>{const{id}=x,b=S.books[id]||{format:'physical',status:'unread'},o=S.own[id]||{};x.was??=S.books[id]&&{...S.books[id]};const I=(k,t,v,x='')=>`<label>${t}<input id="e-${k}" value="${esc(v)}" ${x}></label>`;return`${X(id?'Edit book':'Add a book')}<form data-f="edit" class="mt" novalidate><div class="f2">
 <div class="wide">${I('title',id?'Title':'Title or ISBN',b.title,`required maxlength="300" autocomplete="off" ${id?'':'placeholder="Start typing and pick your book"'}`)}<input type="hidden" id="e-cover" value="${esc(b.cover||'')}"><div class="mts">${act('covers','Look it up','o','type="button"')}${b.cover?' '+act('nocover','Use the drawn cover','o','type="button"'):''}</div><div id="covs" class="sugs" role="group" aria-label="Matching books" aria-live="polite"></div></div>${I('author','Author',b.author,'maxlength="200"')}<label>Format<select id="e-format">${opt(FORMAT,b.format)}</select></label>
 ${I('date',`When did you get it? <span class="mut">2019, 2019-06 or 2019-06-14</span>`,o.date_acquired?(o.ownership_date_confidence=='exact'?o.date_acquired:o.date_acquired.slice(0,4)):'','placeholder="Leave blank if unknown"')}<label>How sure are you?<select id="e-conf">${opt({exact:'That is the date',approximate:'Roughly then'},o.ownership_date_confidence||'exact')}</select></label>
 ${I('genre','Genre',b.genre,'list="gl"')}${I('subgenre','Subgenre',b.subgenre)}${I('pages','Pages',b.pages,'inputmode="numeric"')}${I('minutes','Audiobook length in minutes',b.minutes,'inputmode="numeric"')}
@@ -384,9 +384,13 @@ const F={
     let full=`${m[1]}-${p2(m[2]||(m[1]==new Date().getFullYear()?1:7))}-${p2(m[3]||1)}`;if(+m[1]<1900||iso(new Date(ms(full)))!=full||ms(full)>Date.now())return err('That date does not exist yet, or ever.');own={date_acquired:full,ownership_date_confidence:m[3]?val('e-conf'):'approximate'}}
   const cover=val('e-cover')||null;
   const st=x.id?{}:{status:val('e-status'),confirmed:true,created_at:Date.now(),added_date:null,times_abandoned:0};
-  put('books',id,{id,...st,title:val('e-title'),author:val('e-author'),format:val('e-format'),genre:val('e-genre'),subgenre:val('e-subgenre'),pages:num(val('e-pages')),minutes:num(val('e-minutes')),moods:tags(val('e-moods')),themes:tags(val('e-themes')),series:val('e-series'),series_no:parseFloat(val('e-series_no'))||null,cover});
+  const now={title:val('e-title'),author:val('e-author'),format:val('e-format'),genre:val('e-genre'),subgenre:val('e-subgenre'),pages:num(val('e-pages')),minutes:num(val('e-minutes')),moods:tags(val('e-moods')),themes:tags(val('e-themes')),series:val('e-series'),series_no:parseFloat(val('e-series_no'))||null,cover};
+  // Write only what changed in the form, so details that arrived while it was open are kept.
+  const nil=v=>JSON.stringify(v==null||v===''||v.length===0?null:v);if(x.was)for(const k in now)if(nil(now[k])==nil(x.was[k]))delete now[k];
+  if(!x.id&&$('#tagmsg')?.dataset.done)markTried(id);
+  put('books',id,{id,...st,...now});
   if(own)put('own',id,{id,book_id:id,user_id:me,...own});else if(S.own[id])put('own',id,null);
-  shut();toast(x.id?'Saved.':'Added. It is already judging you.');paint(1)},
+  shut();toast(x.id?'Saved.':'Added. It is already judging you.');paint(1);if(!x.id)fillNew([id])},
  log(){const b=S.books[val('g-book')],m=num(val('g-min')),d=val('g-date'),pg=num(val('g-page')),serve=modal.x.serve;if(!m&&!pg)return $('#g-err').textContent='Add minutes or your current place.';if(!okDate(d))return $('#g-err').textContent='Pick today or an earlier date.';
   const id=uid();put('sessions',id,{id,book_id:b.id,title:b.title,date:d,minutes:m,page:pg,created_at:Date.now()});if(b.status!='reading')setStatus(b,'reading');
   put('books',b.id,{last_activity:!b.last_activity||d>b.last_activity?d:b.last_activity,...(pg?{current_page:pg}:{})});
@@ -403,7 +407,7 @@ const F={
       const own=part.filter(b=>b.acq).map(b=>({id:b.id,book_id:b.id,date_acquired:b.acq,ownership_date_confidence:b.sure||'exact'}));if(own.length)await putMany('own',own);
       if($('#i-prog'))$('#i-prog').textContent=`${Math.min(i+200,add.length)} of ${add.length} shelved`}
   }catch{busy=false;if($('#i-go')){$('#i-go').disabled=false;$('#i-prog').textContent='Some books did not save. Import the list again: the ones that made it are skipped.'}return}
-  busy=false;shut();toast(`${pl(pick.length,'book')} added.`);go('library');if(mode=='live'&&fresh.length<=60&&fresh.some(gaps))setTimeout(()=>findAll(new Set(fresh.map(b=>b.id))),1200)}};
+  busy=false;shut();toast(`${pl(pick.length,'book')} added.`);go('library');if(fresh.length<=60)fillNew(fresh.map(b=>b.id));else if(mode=='live')toast(`${pl(pick.length,'book')} added. That is a big batch, so press Fill in missing details when you are ready.`)}};
 /* ---------- finding book details ---------- */
 const plain=t=>{const s=String(t||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f'’]/g,'').replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();return s.replace(/^(the|a|an) /,'')};
 const short=t=>plain(String(t||'').split(/[:(]/)[0]),surname=a=>{const s=String(a||'').split(',');return plain(s.length>1&&!/\s/.test(s[0].trim())?s[0]:s[0]).split(' ').pop()};
@@ -413,19 +417,28 @@ async function find(p){const r=await fetch('/api/books?'+new URLSearchParams(p))
 function sure(list,title,author){const t=plain(title),st=short(title),hit=list.filter(d=>(plain(d.title)==t||st&&short(d.title)==st)&&(!author||surname(d.author)==surname(author)||plain(d.author).split(' ').includes(surname(author))));
   if(!author&&new Set(hit.map(d=>surname(d.author))).size>1)return null;return hit.find(d=>d.cover)||hit[0]||null}
 // Suggestions drawn from the published description. The server drops anything the description does not back up.
-async function tagsFor(title,author){const{data}=await sb.auth.getSession(),r=await fetch('/api/details',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+data.session?.access_token},body:JSON.stringify({title,author})}),j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'Suggestions are not answering.'),{full:r.status==429});return j}
+const tagJobs=new Map();
+function tagsFor(title,author){const k=title+'|'+author;if(!tagJobs.has(k))tagJobs.set(k,askTags(title,author).catch(e=>{tagJobs.delete(k);throw e}));return tagJobs.get(k)}
+async function askTags(title,author){const{data}=await sb.auth.getSession(),r=await fetch('/api/details',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+data.session?.access_token},body:JSON.stringify({title,author})}),j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'Suggestions are not answering.'),{full:r.status==429});return j}
 const tagFill=(t,b)=>({...(!b.genre&&t.genre?{genre:t.genre}:{}),...(!b.subgenre&&t.subgenre?{subgenre:t.subgenre}:{}),...(!(b.moods||[]).length&&t.moods.length?{moods:t.moods}:{}),...(!(b.themes||[]).length&&t.themes.length?{themes:t.themes}:{})});
 const details=(d,b={})=>({...(!b.author&&d.author?{author:d.author}:{}),...((!b.genre||b.genre=='Literary')&&d.genre&&d.genre!=b.genre?{genre:d.genre}:{}),...(!b.series&&d.series?{series:d.series,series_no:d.series_no}:{}),...(!b.pages&&d.pages&&b.format!='audiobook'?{pages:d.pages}:{}),...(!b.cover&&d.cover?{cover:d.cover}:{})});
-async function findAll(only){if(ui.finding)return;const todo=books().filter(b=>gaps(b)&&(!only||only.has(b.id)));if(!todo.length)return toast('Nothing is missing.');ui.finding=true;const m=mode,u=me;let hit=0,bad=0,k=0,none=0,full='';
+// New books fill in on their own after saving. The list is kept on this device, so closing the page only pauses it.
+const pendKey=()=>'tbr-fill-'+me,pend=()=>{try{return JSON.parse(localStorage.getItem(pendKey()))||[]}catch{return[]}},setPend=a=>{try{localStorage.setItem(pendKey(),JSON.stringify(a.slice(-200)))}catch{}};
+function fillNew(ids){if(mode!='live')return;setPend([...new Set([...pend(),...ids])]);if(!ui.finding)setTimeout(fillPending,900)}
+function fillPending(){if(mode!='live'||ui.finding)return;const ids=pend().filter(id=>S.books[id]&&gaps(S.books[id]));setPend(ids);if(ids.length)findAll(new Set(ids))}
+// If that book's form is already open, show what arrived in the boxes that are still empty.
+function showIn(id,add){const x=modal?.k=='edit'&&modal.x;if(!x||x.id!=id)return;for(const k in add){setIn(k,Array.isArray(add[k])?add[k].join(', '):add[k],true);x.was[k]=add[k]}}
+async function findAll(only){if(ui.finding)return only||toast('Already looking things up.');const todo=books().filter(b=>gaps(b)&&(!only||only.has(b.id)));if(!todo.length)return only||toast('Nothing is missing.');ui.finding=true;const m=mode,u=me;let hit=0,bad=0,k=0,none=0,full='';
   for(const b of todo){if(mode!=m||me!=u||!ui.finding)break;k++;const e=$('#covprog');if(e)e.textContent=`Looking up ${k} of ${todo.length}. ${hit} filled in.`;
-    try{let got=false;const save=add=>{if(Object.keys(add).length&&S.books[b.id]&&me==u){got=true;put('books',b.id,add);dirty=true}};
+    try{let got=false;const save=add=>{if(Object.keys(add).length&&S.books[b.id]&&me==u){got=true;put('books',b.id,add);showIn(b.id,add);dirty=true}};
       if(bare(b)){const d=sure(await find({title:b.title,...(b.author?{author:b.author}:{})}),b.title,b.author);if(d&&S.books[b.id])save(details(d,S.books[b.id]));else if(!d)none++}
       if(S.books[b.id]?.genre=='Literary'&&!untagged(S.books[b.id]))markTried(b.id);
       const now=S.books[b.id];if(!full&&now?.author&&untagged(now)&&!tried.has(b.id))try{const t=await tagsFor(now.title,now.author);if(S.books[b.id])save(tagFill(t,S.books[b.id]));markTried(b.id)}catch(e){if(!e.full)throw e;full=e.message}
-      bad=0;if(got)hit++}
+      bad=0;if(got)hit++;if(!full&&me==u)setPend(pend().filter(x=>x!=b.id))}
     catch{if(++bad>2){toast('The book catalogues are not answering. Try again later.');break}}
     if(k<todo.length)await wait(700)}
-  ui.finding=false;toast(`Filled in ${pl(hit,'book')}${none?`. ${pl(none,'book')} could not be matched for certain, so open ${none>1?'them':'it'} and press Edit details`:''}.${full?' '+full:''}`);paint(1)}
+  ui.finding=false;if(mode!=m||me!=u)return;if(pend().some(id=>!todo.some(b=>b.id==id)))setTimeout(fillPending,900);
+  if(bad<3)toast(`${hit||!none?`Filled in ${pl(hit,'book')}. `:''}${none?`${pl(none,'book')} could not be matched for certain, so open ${none>1?'them':'it'} and press Edit details. `:''}${full}`);paint(1)}
 let sugs=[],sugNo=0,sugT;
 const sugRow=(d,i)=>`<button type="button" class="sug" data-a="pickbook" data-v="${i}">${d.cover?`<img src="/api/cover?id=${esc(d.cover)}" alt="">`:'<span class="noimg"></span>'}<span><b>${esc(d.title)}</b><br><span class="mut sm">${esc([d.author,d.year,d.pages&&d.pages+' pages'].filter(Boolean).join(', '))}</span></span></button>`;
 async function suggest(asked){const o=$('#covs'),t=val('e-title'),k=++sugNo;if(!o)return;if(t.length<3){o.innerHTML='';return}
@@ -433,8 +446,8 @@ async function suggest(asked){const o=$('#covs'),t=val('e-title'),k=++sugNo;if(!
   try{const a=$('#e-author'),au=a.value==a.dataset.auto?'':a.value.trim(),l=await find(isbn?{isbn}:{title:t,...(asked?{}:{typing:1}),...(au?{author:au}:{})});if(k!=sugNo||!$('#covs'))return;sugs=l;const one=asked&&modal?.x.id&&sure(l,t,a.value);if(one)return choose(l.indexOf(one));$('#covs').innerHTML=l.length?l.map(sugRow).join(''):`<p class="mut sm mts">${asked||isbn?'No match found. You can still fill it in yourself.':''}</p>`}
   catch(e){if(k==sugNo&&$('#covs'))$('#covs').innerHTML=`<p class="mut sm mts">${esc(/fetch|network/i.test(e.message)?'No connection.':e.message)} You can still fill it in yourself.</p>`}}
 const setIn=(k,v,soft)=>{const e=$('#e-'+k);if(!e)return false;v=v==null?'':String(v);if(soft&&(!v||e.value.trim()))return false;if(e.value.trim()&&e.value!==e.dataset.auto&&!(k=='genre'&&v&&e.value=='Literary'))return false;e.value=v;e.dataset.auto=v;return!!v};
-async function suggestTags(d,k){const o=$('#tagmsg');if(!o||!C.photos||!session||mode!='live')return;if(!d.author){o.textContent='Add the author and save, then Fill in missing details can suggest the genre, moods and themes.';return}if(['genre','subgenre','moods','themes'].every(x=>val('e-'+x)))return;o.textContent='Reading the description for genre, moods and themes.';
-  let t='';try{const r=await tagsFor(d.title,d.author);if(k!=sugNo||!$('#tagmsg'))return;const got=[['genre',r.genre],['subgenre',r.subgenre],['moods',r.moods.join(', ')],['themes',r.themes.join(', ')]].filter(([x,v])=>setIn(x,v,true)).map(x=>x[0]);if(modal?.x.id)markTried(modal.x.id);
+async function suggestTags(d,k){const o=$('#tagmsg');if(!o||!C.photos||!session||mode!='live')return;if(!d.author){o.textContent='Add the author before saving, and the genre, moods and themes can be suggested.';return}if(['genre','subgenre','moods','themes'].every(x=>val('e-'+x)))return;o.textContent='Reading the description for genre, moods and themes.';
+  let t='';try{const r=await tagsFor(d.title,d.author);if(k!=sugNo||!$('#tagmsg'))return;const got=[['genre',r.genre],['subgenre',r.subgenre],['moods',r.moods.join(', ')],['themes',r.themes.join(', ')]].filter(([x,v])=>setIn(x,v,true)).map(x=>x[0]);$('#tagmsg').dataset.done=1;if(modal?.x.id)markTried(modal.x.id);
     t=got.length?`Suggested from the published description: ${got.join(', ').replace(/, ([^,]*)$/,' and $1')}. Change anything that looks off.`:r.found?'The description did not say enough to add more.':'No published description found, so the rest is up to you.'}catch(e){t=/fetch|network/i.test(e.message)?'':e.message}
   if(k==sugNo&&$('#tagmsg'))$('#tagmsg').textContent=t}
 function choose(i){const d=sugs[i],k=++sugNo;fillIn(d);$('#covs').innerHTML=`${sugRow(d,i).replace('data-a="pickbook"','disabled')}<p class="mut sm mts">Filled in from ${esc(d.source)}. ${d.pages?'Page counts vary by edition, so check yours. ':''}<button type="button" class="lk" data-a="otherbooks">Not this one</button></p><p class="sm" id="tagmsg" role="status"></p>`;$('#e-err').textContent='';suggestTags(d,k)}
@@ -523,7 +536,7 @@ let rs;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>{if(!bu
 /* ---------- start ---------- */
 let booting=0;
 async function boot(){const n=++booting;mode='loading';$('#view').innerHTML='<div class="band plum"><div class="in"><h1>Dusting off your shelf</h1><p class="lead">Fetching your books.</p></div></div>';lastHtml='';
-  try{await load();if(n!==booting)return;mode='live';late=false;if(ui.join&&!group){const c=ui.join;const name=await ask(()=>sb.rpc('invite_preview',{code:c})).catch(()=>null);route='group';if(location.hash!='#group')history.replaceState(null,'','#group');nav();toast(name?`Press Join to enter ${name}.`:'That invite link has expired. Ask for a fresh one.');return}
+  try{await load();if(n!==booting)return;mode='live';late=false;setTimeout(fillPending,1500);if(ui.join&&!group){const c=ui.join;const name=await ask(()=>sb.rpc('invite_preview',{code:c})).catch(()=>null);route='group';if(location.hash!='#group')history.replaceState(null,'','#group');nav();toast(name?`Press Join to enter ${name}.`:'That invite link has expired. Ask for a fresh one.');return}
     if(ui.join)forget();nav();shareNow()}
   catch(e){if(n!==booting)return;mode='failed';paint('top')}}
 function signedOut(){booting++;me=null;group=null;names={};S=blank();keep=null;reset();if(modal)shut();mode='auth';paint('top');scrollTo(0,0)}
