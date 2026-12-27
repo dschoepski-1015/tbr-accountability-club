@@ -1,6 +1,7 @@
 // Reads titles and authors off a photo of covers or spines with Claude. Off until ANTHROPIC_API_KEY is set in Vercel.
 // Only signed-in people can use it, and claim_photo_read() in the database caps how many photos a day are paid for.
 import Anthropic from '@anthropic-ai/sdk';
+import { refused, reply } from '../lib/claim.js';
 
 const env = process.env, MODEL = env.PHOTO_AI_MODEL || 'claude-opus-5-6';
 const PROMPT = `List every book whose title you can actually read in this photo of book covers or spines.
@@ -11,7 +12,6 @@ const SCHEMA = {
   type: 'object', additionalProperties: false, required: ['books'],
   properties: { books: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['title', 'author'], properties: { title: { type: 'string' }, author: { type: 'string' } } } } },
 };
-const reply = (status, body) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 async function readTitles(image) {
   const client = new Anthropic({ timeout: 50000, maxRetries: 0 });
@@ -35,11 +35,8 @@ export async function POST(request) {
   const bytes = Buffer.from(await request.arrayBuffer());
   if (bytes.length < 100 || bytes.length > 4e6 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return reply(400, { error: 'That photo could not be read.' });
   try {
-    const base = env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL, key = env.SUPABASE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    const claim = await fetch(base + '/rest/v1/rpc/claim_photo_read', { method: 'POST', headers: { apikey: key, Authorization: auth, 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(8000) });
-    if (claim.status === 401 || claim.status === 403) return reply(401, { error: 'Sign in again first.' });
-    if (!claim.ok) throw new Error('claim_photo_read answered ' + claim.status);
-    if (await claim.json() !== true) return reply(429, { error: 'That is enough photos for today. Barcodes still work.' });
+    const no = await refused(request, 'claim_photo_read', 'That is enough photos for today. Barcodes still work.');
+    if (no) return no;
     return reply(200, { books: await readTitles(bytes.toString('base64')) });
   } catch (e) {
     console.error('photo failed:', e.status || '', e.message);

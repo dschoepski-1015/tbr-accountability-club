@@ -25,6 +25,9 @@
   "functions": {
     "api/photo.js": {
       "maxDuration": 60
+    },
+    "api/details.js": {
+      "maxDuration": 60
     }
   }
 }

@@ -18,8 +18,9 @@ Plain HTML, CSS and JavaScript in `public/`, hosted on Vercel. Accounts and data
 | `SUPABASE_URL` | The project URL |
 | `SUPABASE_PUBLISHABLE_KEY` | The publishable key. It is meant to be public. The build refuses a secret key. |
 | `EMAIL_ENABLED` | Optional. Set to `true` once Supabase has its own email sender (custom SMTP), to show "Forgot password". |
-| `ANTHROPIC_API_KEY` | Optional. Turns on reading covers and shelves from photos. Mark it Sensitive. It stays on the server and must never be in this repository. |
+| `ANTHROPIC_API_KEY` | Optional. Turns on reading covers and shelves from photos, and suggesting genre, moods and themes. Mark it Sensitive. It stays on the server and must never be in this repository. |
 | `PHOTO_AI_MODEL` | Optional. The Claude model that reads photos. Default `claude-opus-5-6`; `claude-haiku-5-5` costs far less and may misread more spines. |
+| `DETAILS_AI_MODEL` | Optional. The Claude model that suggests genre, subgenre, moods and themes. Default `claude-opus-5-6`. |
 
 Redeploy after changing any of them. Without the first two, the site runs with the demo shelf only.
 
@@ -36,6 +37,7 @@ Each person can read only their own rows. Friends see one thing, `club_feed()`, 
 - `api/books.js` looks up a title or ISBN in [Open Library](https://openlibrary.org), then Apple Books if Open Library has nothing. Fields neither one knows stay blank.
 - `api/cover.js` passes covers through this site, because Open Library sends many of them on to archive.org, which some networks block.
 - Barcodes in photos are read on the reader's own device. Photos with no barcode go to `api/photo.js`, which asks Claude for the titles. The site does not keep them. Each person gets 20 of those a day and the whole site 60, set in `claim_photo_read()`.
+- `api/details.js` suggests genre, subgenre, moods and themes. It finds the book's published description and subjects itself, sends only those to Claude, and drops any suggestion whose supporting quote is not in that text. It fills blanks only. 100 books a day each and 300 for the site, set in `claim_tag_read()`.
 
 ## Checks
 
