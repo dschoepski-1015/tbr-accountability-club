@@ -24,6 +24,7 @@ const V=(u)=>`insert into tribunal_votes(tribunal_case_id,voter_id,vote) values(
 ok('no self vote',/ERR/.test(a(V(A))),0);ok('stranger cannot vote',/ERR/.test(z(V(Z))),0);ok('no vote as another',/ERR/.test(b(V(A))),0);r=b(V(B));ok('friend votes',!/ERR/.test(r),r);
 ok('stranger cannot comment',/ERR/.test(z(`insert into tribunal_comments(tribunal_case_id,user_id,comment) values('${c}','${Z}','hi')`)),0);
 a(`update book_selection_history set group_visible=false where id='${s1}'`);r=b(`select club_feed()`);ok('unshared leaves the feed',!r.includes('Secret'),r);ok('vote closed when private',/ERR/.test(b(`update tribunal_votes set vote='justified' where voter_id='${B}'`)),0);
+r=b(`select rename_group('Mine now')`);ok('non-owner cannot rename',/ERR/.test(r),r);r=z(`select rename_group('Mine now')`);ok('stranger cannot rename',/ERR/.test(r),r);r=a(`select rename_group('  New name ')`);ok('owner renames',JSON.parse(b(`select club_feed()`)).group.name=='New name',r);
 r=b(`select remove_member('${A}')`);ok('non-owner cannot remove',su(`select count(*) from group_members m join reading_groups g on g.id=m.group_id where invite_code='${code}'`)=='2',r);
 ok('group table not writable',/permission denied/.test(b(`insert into group_members(user_id,group_id) select '${Z}',id from reading_groups`)),0);
 a(`delete from books where id='${bk}'`);ok('record outlives the book',su(`select title,book_id is null from book_selection_history where id='${s1}'`)=='Secret|t',0);
