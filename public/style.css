@@ -113,12 +113,9 @@ dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:m
 
 /* standalone site */
 .cv img{position:absolute;inset:0;z-index:2}
-.covs{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.covb{border:0;padding:0;background:none;cursor:pointer;border-radius:6px;width:84px;min-height:60px}.covb img{width:84px;height:126px;object-fit:cover;border-radius:6px;display:block}.covb[aria-pressed=true]{box-shadow:0 0 0 4px var(--yel),0 0 0 6px var(--dk)}
-.gate #side{display:none}.gate #app{display:block}.gate .band.plum{min-height:100vh;min-height:100dvh;display:grid;align-items:center}.authb .card{color:var(--ink)}.authb .judge{width:min(60%,230px);margin:0 0 14px}
-@media(max-width:679px){.authb .judge{width:130px}}
-
-/* standalone site */
-.cv img{position:absolute;inset:0;z-index:2}
-.covs{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.covb{border:0;padding:0;background:none;cursor:pointer;border-radius:6px;width:84px;min-height:60px}.covb img{width:84px;height:126px;object-fit:cover;border-radius:6px;display:block}.covb[aria-pressed=true]{box-shadow:0 0 0 4px var(--yel),0 0 0 6px var(--dk)}
+/* book lookup and photos */
+.sugs{max-height:290px;overflow:auto}.sug{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;padding:8px 4px;min-height:60px;cursor:pointer}.sug:first-child{margin-top:10px}.sug:hover:not(:disabled){background:var(--line)}.sug:disabled{cursor:default}
+.sug img,.noimg,.thumb{width:40px;height:60px;object-fit:cover;border-radius:4px;flex:none;background:var(--line)}
+.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.file:focus-within{outline:3px solid var(--pink);outline-offset:3px}.file:has(input:disabled){opacity:.55}
 .gate #side{display:none}.gate #app{display:block}.gate .band.plum{min-height:100vh;min-height:100dvh;display:grid;align-items:center}.authb .card{color:var(--ink)}.authb .judge{width:min(60%,230px);margin:0 0 14px}
 @media(max-width:679px){.authb .judge{width:130px}}

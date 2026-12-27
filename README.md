@@ -18,6 +18,8 @@ Plain HTML, CSS and JavaScript in `public/`, hosted on Vercel. Accounts and data
 | `SUPABASE_URL` | The project URL |
 | `SUPABASE_PUBLISHABLE_KEY` | The publishable key. It is meant to be public. The build refuses a secret key. |
 | `EMAIL_ENABLED` | Optional. Set to `true` once Supabase has its own email sender (custom SMTP), to show "Forgot password". |
+| `ANTHROPIC_API_KEY` | Optional. Turns on reading covers and shelves from photos. Mark it Sensitive. It stays on the server and must never be in this repository. |
+| `PHOTO_AI_MODEL` | Optional. The Claude model that reads photos. Default `claude-opus-5-6`; `claude-haiku-5-5` costs far less and may misread more spines. |
 
 Redeploy after changing any of them. Without the first two, the site runs with the demo shelf only.
 
@@ -29,7 +31,11 @@ Supabase's built-in email sender only delivers to the project's own team. So eit
 
 Each person can read only their own rows. Friends see one thing, `club_feed()`, which returns the selections a member chose to share. An undecided blind date stays sealed there too. Draws cannot be deleted or rewritten.
 
-Covers and page counts come from [Open Library](https://openlibrary.org) when someone presses a "find cover" button, which sends it the title and author.
+## Finding book details
+
+- `api/books.js` looks up a title or ISBN in [Open Library](https://openlibrary.org), then Apple Books if Open Library has nothing. Fields neither one knows stay blank.
+- `api/cover.js` passes covers through this site, because Open Library sends many of them on to archive.org, which some networks block.
+- Barcodes in photos are read on the reader's own device. Photos with no barcode go to `api/photo.js`, which asks Claude for the titles. The site does not keep them. Each person gets 20 of those a day and the whole site 60, set in `claim_photo_read()`.
 
 ## Checks
 

@@ -2,7 +2,16 @@
   "name": "tbr-accountability-club",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node build.mjs", "dev": "node build.mjs && npx --yes serve dist" },
-  "dependencies": { "@supabase/supabase-js": "2.120.0" },
-  "engines": { "node": ">=22" }
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && npx --yes serve dist"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "@supabase/supabase-js": "2.120.0",
+    "zxing-wasm": "3.1.9"
+  },
+  "engines": {
+    "node": ">=22"
+  }
 }
