@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>TBR Accountability Club</title>
+<meta name="description" content="Spin a wheel, meet a mystery book, and answer to your friends. A reading game for the books you already own.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Shrikhand&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="demo" hidden><span><b>Demo shelf.</b> Sample books and pretend friends. Nothing here is saved.</span><button data-a="exitDemo">Start my real library</button></div>
+<div id="app">
+  <header id="side"><a id="logo" href="#dashboard">TBR Accountability Club</a><nav id="nav" aria-label="Main"></nav></header>
+  <main id="main" tabindex="-1"><div id="view"><div class="band plum hello"><h1>Dusting off your shelf</h1><p id="loadmsg">Fetching your books.</p></div></div></main>
+</div>
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body></html>
