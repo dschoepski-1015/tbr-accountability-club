@@ -119,3 +119,4 @@ dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:m
 .file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.file:focus-within{outline:3px solid var(--pink);outline-offset:3px}.file:has(input:disabled){opacity:.55}
 .gate #side{display:none}.gate #app{display:block}.gate .band.plum{min-height:100vh;min-height:100dvh;display:grid;align-items:center}.authb .card{color:var(--ink)}.authb .judge{width:min(60%,230px);margin:0 0 14px}
 @media(max-width:679px){.authb .judge{width:130px}}
+.thumb{margin-block:4px}
