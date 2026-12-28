@@ -173,7 +173,9 @@ const feed=()=>[me,...members()].flatMap(m=>(S.club[m]?.selections||[]).map(r=>(
 
 /* ---------- pieces ---------- */
 const col=b=>COLORS[hash(b.title+b.author)%COLORS.length];
-const untagged=b=>!!(C.photos&&session&&mode=='live'&&(!b.genre||!b.subgenre||!(b.moods||[]).length||!(b.themes||[]).length)),bare=b=>!b.cover||!b.author||wrongGenre(b),gaps=b=>bare(b)||untagged(b)&&!tried.has(b.id);
+const untagged=b=>!!(C.photos&&session&&mode=='live'&&(!b.genre||!b.subgenre||!(b.moods||[]).length||!(b.themes||[]).length)),bare=b=>!b.cover||!b.author||wrongGenre(b),gaps=b=>bare(b)||oldCover(b)||untagged(b)&&!tried.has(b.id);
+// Lookups before this date could bring back a translated edition's cover, so those covers get one second look.
+const oldCover=b=>!!(mode=='live'&&b.cover&&b.author&&b.created_at<COVERS_FIXED&&!tried.has('cover-'+b.id)),COVERS_FIXED=Date.UTC(2026,11,29);
 // Early lookups copied "Literary" from Open Library onto nonfiction, so that one word is worth a second look.
 const wrongGenre=b=>b.genre=='Literary'&&!tried.has(b.id);
 const tried=new Set((()=>{try{return JSON.parse(localStorage.getItem('tbr-tried2'))||[]}catch{return[]}})()),markTried=id=>{tried.add(id);try{localStorage.setItem('tbr-tried2',JSON.stringify([...tried].slice(-3000)))}catch{}};
@@ -422,7 +424,7 @@ const tagJobs=new Map();
 function tagsFor(title,author){const k=title+'|'+author;if(!tagJobs.has(k))tagJobs.set(k,askTags(title,author).catch(e=>{tagJobs.delete(k);throw e}));return tagJobs.get(k)}
 async function askTags(title,author){const{data}=await sb.auth.getSession(),r=await fetch('/api/details',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+data.session?.access_token},body:JSON.stringify({title,author})}),j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'Suggestions are not answering.'),{full:r.status==429});return j}
 const tagFill=(t,b)=>({...(!b.genre&&t.genre?{genre:t.genre}:{}),...(!b.subgenre&&t.subgenre?{subgenre:t.subgenre}:{}),...(!(b.moods||[]).length&&t.moods.length?{moods:t.moods}:{}),...(!(b.themes||[]).length&&t.themes.length?{themes:t.themes}:{})});
-const details=(d,b={})=>({...(!b.author&&d.author?{author:d.author}:{}),...((!b.genre||b.genre=='Literary')&&d.genre&&d.genre!=b.genre?{genre:d.genre}:{}),...(!b.series&&d.series?{series:d.series,series_no:d.series_no}:{}),...(!b.pages&&d.pages&&b.format!='audiobook'?{pages:d.pages}:{}),...(!b.cover&&d.cover?{cover:d.cover}:{})});
+const details=(d,b={})=>({...(!b.author&&d.author?{author:d.author}:{}),...((!b.genre||b.genre=='Literary')&&d.genre&&d.genre!=b.genre?{genre:d.genre}:{}),...(!b.series&&d.series?{series:d.series,series_no:d.series_no}:{}),...(!b.pages&&d.pages&&b.format!='audiobook'?{pages:d.pages}:{}),...(d.cover&&(!b.cover||b.cover==d.was)?{cover:d.cover}:{})});
 // New books fill in on their own after saving. The list is kept on this device, so closing the page only pauses it.
 const pendKey=()=>'tbr-fill-'+me,pend=()=>{try{return JSON.parse(localStorage.getItem(pendKey()))||[]}catch{return[]}},setPend=a=>{try{localStorage.setItem(pendKey(),JSON.stringify(a.slice(-200)))}catch{}};
 function fillNew(ids){if(mode!='live')return;setPend([...new Set([...pend(),...ids])]);if(!ui.finding)setTimeout(fillPending,900)}
@@ -432,7 +434,7 @@ function showIn(id,add){const x=modal?.k=='edit'&&modal.x;if(!x||x.id!=id)return
 async function findAll(only){if(ui.finding)return only||toast('Already looking things up.');const todo=books().filter(b=>gaps(b)&&(!only||only.has(b.id)));if(!todo.length)return only||toast('Nothing is missing.');ui.finding=true;const m=mode,u=me;let hit=0,bad=0,k=0,none=0,full='';
   for(const b of todo){if(mode!=m||me!=u||!ui.finding)break;k++;const e=$('#covprog');if(e)e.textContent=`Looking up ${k} of ${todo.length}. ${hit} filled in.`;
     try{let got=false;const save=add=>{if(Object.keys(add).length&&S.books[b.id]&&me==u){got=true;put('books',b.id,add);showIn(b.id,add);dirty=true}};
-      if(bare(b)){const d=sure(await find({title:b.title,...(b.author?{author:b.author}:{})}),b.title,b.author);if(d&&S.books[b.id])save(details(d,S.books[b.id]));else if(!d)none++}
+      if(bare(b)||oldCover(b)){const d=sure(await find({title:b.title,...(b.author?{author:b.author}:{})}),b.title,b.author);if(d&&S.books[b.id])save(details(d,S.books[b.id]));else if(!d&&bare(b))none++;if(oldCover(b))markTried('cover-'+b.id)}
       if(S.books[b.id]?.genre=='Literary'&&!untagged(S.books[b.id]))markTried(b.id);
       const now=S.books[b.id];if(!full&&now?.author&&untagged(now)&&!tried.has(b.id))try{const t=await tagsFor(now.title,now.author);if(S.books[b.id])save(tagFill(t,S.books[b.id]));markTried(b.id)}catch(e){if(!e.full)throw e;full=e.message}
       bad=0;if(got)hit++;if(!full&&me==u)setPend(pend().filter(x=>x!=b.id))}
